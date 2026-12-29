@@ -48,6 +48,7 @@ export const defaultUserSettings = {
   drawTime: true,
   drawEvents: true,
   drawAnalyser: true,
+  viewerVideoDim: 0,
   drawWatermark: false,
   drawLapTimer: false,
   drawGradient: false,

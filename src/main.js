@@ -449,6 +449,15 @@ function BlackboxLogViewer() {
       },
     );
 
+    // Dim only the playback element, leaving the graphs and video export unchanged.
+    watch(
+      () => userSettings.viewerVideoDim,
+      (dim) => {
+        video.style.filter = dim ? `brightness(${100 - dim}%)` : "";
+      },
+      { immediate: true },
+    );
+
     // Watch drawSticks and update graph renderer
     watch(
       () => userSettings.drawSticks,
