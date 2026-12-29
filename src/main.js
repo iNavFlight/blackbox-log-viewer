@@ -671,13 +671,14 @@ function BlackboxLogViewer() {
   appStore.pauseForExport = () => setGraphState(GRAPH_STATE_PAUSED);
   appStore.getVideoExportParams = () => ({
     graphConfig: graphStore.activeGraphConfig,
+    graphZoom: graphStore.graphZoom / 100,
     inTime: playbackStore.videoExportInTime,
     outTime: playbackStore.videoExportOutTime,
     flightVideo: logStore.hasVideo && appStore.viewVideo ? video.cloneNode() : false,
     flightVideoOffset: playbackStore.videoOffset,
     flightVideoDrift: playbackStore.videoDrift,
     hasCraft: userSettings.drawCraft,
-    hasAnalyser: graphStore.hasAnalyser,
+    analyserCanvas: graphStore.hasAnalyser ? analyserCanvas : null,
     hasSticks: userSettings.drawSticks,
   });
   appStore.saveVideoConfig = (newConfig) => {

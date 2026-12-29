@@ -67,6 +67,7 @@ export function FlightLogGrapher(
   let windowStartTime, windowCenterTime, windowEndTime;
   const canvasContext = canvas.getContext("2d");
   const defaultOptions = {
+    interactive: true,
     gapless: false,
     drawPidTable: true,
     drawSticks: true,
@@ -1038,7 +1039,7 @@ export function FlightLogGrapher(
       }
 
       // Draw Analyser
-      if (options.drawAnalyser && graphConfig.selectedFieldName) {
+      if (analyser && options.drawAnalyser && graphConfig.selectedFieldName) {
         try {
           // If we do not select a graph/field, then the analyser is hidden
           const graph = graphs[graphConfig.selectedGraphIndex];
@@ -1296,17 +1297,17 @@ export function FlightLogGrapher(
 
   this.refreshLogo();
 
-  /* Create the FlightLogAnalyser object */
-  analyser = new FlightLogAnalyser(flightLog, canvas, analyserCanvas);
-
   /* Create the Lap Timer object */
   const lapTimer = new LapTimer();
 
-  //Handle dragging events
-  canvas.addEventListener("mousedown", onMouseDown);
-  canvas.addEventListener("touchstart", onTouchStart);
-
-  graphConfig.addListener(this.refreshGraphConfig);
+  // An export uses a snapshot. It must not take over the live spectrum
+  // or leave a listener on the viewer's graph configuration.
+  if (options.interactive) {
+    analyser = new FlightLogAnalyser(flightLog, canvas, analyserCanvas);
+    canvas.addEventListener("mousedown", onMouseDown);
+    canvas.addEventListener("touchstart", onTouchStart);
+    graphConfig.addListener(this.refreshGraphConfig);
+  }
   this.refreshGraphConfig();
 
   document.documentElement.classList.toggle(
