@@ -1,5 +1,5 @@
 <template>
-  <UModal v-model:open="open" :ui="{ content: 'sm:max-w-4xl' }">
+  <UModal v-model:open="open" :ui="{ content: 'modal sm:max-w-4xl' }">
     <template #header>
       <h4 class="font-semibold">Advanced User Settings</h4>
     </template>
@@ -129,6 +129,21 @@
 
           <!-- Video Overlay -->
           <UiBox title="Video Overlay">
+            <SettingRow label="Dim flight video" help="Darken the video behind the graphs. Video export has its own dimming setting.">
+              <template #trailing>
+                <input
+                  v-model.number="local.viewerVideoDim"
+                  type="range"
+                  aria-label="Dim flight video"
+                  :aria-valuetext="`${local.viewerVideoDim}%`"
+                  min="0"
+                  max="100"
+                  step="5"
+                  class="w-24 accent-primary"
+                />
+                <span class="w-10 text-right tabular-nums">{{ local.viewerVideoDim }}%</span>
+              </template>
+            </SettingRow>
             <SettingRow label="Watermark" help="Show the watermark">
               <USwitch v-model="local.drawWatermark" size="sm" />
             </SettingRow>
@@ -252,6 +267,7 @@ const POSITION_KEYS = ["sticks", "craft", "analyser", "analyser_legend", "map", 
 const positionsJson = (settings) =>
   JSON.stringify(Object.fromEntries(POSITION_KEYS.map((key) => [key, settings[key]])));
 let originalPositions = null;
+let originalVideoDim = 0;
 let saved = false;
 
 // Re-clone when dialog opens to pick up any external changes
@@ -259,11 +275,23 @@ watch(open, (val) => {
   if (val) {
     local.value = cloneSettings();
     originalPositions = positionsJson(local.value);
+    originalVideoDim = local.value.viewerVideoDim;
     saved = false;
   } else if (!saved && originalPositions) {
+    settingsStore.preview({ viewerVideoDim: originalVideoDim });
     appStore.previewUserSettings?.(JSON.parse(originalPositions));
   }
 });
+
+// Dimming only changes the video element. Avoid resizing the graph on every step.
+watch(
+  () => local.value.viewerVideoDim,
+  (dim) => {
+    if (open.value) {
+      settingsStore.preview({ viewerVideoDim: dim });
+    }
+  },
+);
 
 watch(
   () => positionsJson(local.value),
