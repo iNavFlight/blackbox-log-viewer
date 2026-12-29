@@ -12,6 +12,8 @@ import { useSettingsStore } from "./stores/settings.js";
  *     inTime      - Blackbox time code the video should start at, or false to start from the beginning
  *     outTime     - Blackbox time code the video should end at, or false to end at the end
  *     graphConfig - GraphConfig object to be used for drawing the graphs
+ *     graphZoom   - Graph zoom factor (1 for 100%)
+ *     analyserCanvas - Current spectrum to overlay, if visible
  *     flightVideo - Flight video to display behind the graphs (optional)
  *     flightVideoOffset - Offset of flight video start time relative to start of log in seconds
  *     flightVideoDrift - Microseconds of log per second of flight video beyond the second itself
@@ -40,7 +42,6 @@ export function FlightLogVideoRenderer(
   const canvas = document.createElement("canvas");
   const stickCanvas = document.createElement("canvas");
   const craftCanvas = document.createElement("canvas");
-  const analyserCanvas = document.createElement("canvas");
   const canvasContext = canvas.getContext("2d");
   let frameTime;
   let frameIndex;
@@ -144,15 +145,9 @@ export function FlightLogVideoRenderer(
           canvasContext.drawImage(stickCanvas, stickCanvasLeft, stickCanvasTop);
         if (logParameters.hasCraft && Number.parseInt(userSettings.craft.size, 10) > 0)
           canvasContext.drawImage(craftCanvas, craftCanvasLeft, craftCanvasTop);
-        if (
-          logParameters.hasAnalyser &&
-          Number.parseInt(userSettings.analyser.size, 10) > 0
-        )
-          canvasContext.drawImage(
-            analyserCanvas,
-            analyserCanvasLeft,
-            analyserCanvasTop,
-          );
+        if (spectrum) {
+          canvasContext.drawImage(spectrum, analyserCanvasLeft, analyserCanvasTop);
+        }
 
         videoWriter.addFrame(canvas);
 
@@ -252,7 +247,13 @@ export function FlightLogVideoRenderer(
     delete logParameters.flightVideo;
   }
 
-  const options = { ...userSettings, eraseBackground: !logParameters.flightVideo, drawEvents: false, fillBackground: !logParameters.flightVideo };
+  const options = {
+    ...userSettings,
+    interactive: false,
+    eraseBackground: !logParameters.flightVideo,
+    drawEvents: false,
+    fillBackground: !logParameters.flightVideo,
+  };
 
   const graph = new FlightLogGrapher(
     flightLog,
@@ -260,9 +261,10 @@ export function FlightLogVideoRenderer(
     canvas,
     stickCanvas,
     craftCanvas,
-    analyserCanvas,
+    null,
     options,
   );
+  graph.setGraphZoom(logParameters.graphZoom ?? 1);
 
   const stickCanvasLeft = Number.parseInt(stickCanvas.style.left, 10) || 0;
   const stickCanvasTop = Number.parseInt(stickCanvas.style.top, 10) || 0;
@@ -270,8 +272,22 @@ export function FlightLogVideoRenderer(
   const craftCanvasLeft = Number.parseInt(craftCanvas.style.left, 10) || 0;
   const craftCanvasTop = Number.parseInt(craftCanvas.style.top, 10) || 0;
 
-  const analyserCanvasLeft = Number.parseInt(analyserCanvas.style.left, 10) || 0;
-  const analyserCanvasTop = Number.parseInt(analyserCanvas.style.top, 10) || 0;
+  // Copy the visible spectrum once so resizing the viewer cannot affect later frames.
+  const { analyserCanvas } = logParameters;
+  const { size, left, top } = userSettings.analyser;
+  const analyserCanvasLeft = canvas.width * Number.parseInt(left, 10) / 100;
+  const analyserCanvasTop = canvas.height * Number.parseInt(top, 10) / 100;
+  let spectrum;
+  if (analyserCanvas?.width && analyserCanvas.height && Number.parseInt(size, 10) > 0) {
+    const scale = Number.parseInt(size, 10) / 100 * Math.min(
+      canvas.width / analyserCanvas.width,
+      canvas.height / analyserCanvas.height,
+    );
+    spectrum = document.createElement("canvas");
+    spectrum.width = Math.max(1, Math.round(analyserCanvas.width * scale));
+    spectrum.height = Math.max(1, Math.round(analyserCanvas.height * scale));
+    spectrum.getContext("2d").drawImage(analyserCanvas, 0, 0, spectrum.width, spectrum.height);
+  }
 
   if (!("inTime" in logParameters) || logParameters.inTime === false) {
     logParameters.inTime = flightLog.getMinTime();
